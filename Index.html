@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Kantin Digital</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .main-container {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        .header {
+            background: linear-gradient(to right, #6366f1, #8b5cf6);
+            padding: 1.5rem;
+            color: white;
+            text-align: center;
+        }
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1.5rem;
+        }
+        .menu-item {
+            background-color: white;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+            overflow: hidden;
+        }
+        .menu-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.2);
+        }
+        .menu-item img {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+        }
+        .checkout-btn {
+            background-color: #4f46e5;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            transition: background-color 0.2s;
+        }
+        .checkout-btn:hover {
+            background-color: #4338ca;
+        }
+        #checkout-modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+        .close-btn {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        .close-btn:hover,
+        .close-btn:focus {
+            color: black;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        #login-form-container {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .login-box {
+            background-color: white;
+            padding: 2.5rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            width: 90%;
+            max-width: 400px;
+        }
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-6 sm:p-10">
+
+    <!-- Kontainer Login -->
+    <div id="login-form-container">
+        <div class="login-box">
+            <h2 class="text-3xl font-bold text-center text-gray-800 mb-6">Login Kantin</h2>
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label for="username" class="block text-sm font-medium text-gray-700">Username</label>
+                    <input type="text" id="username" name="username" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 p-2">
+                </div>
+                <div>
+                    <label for="password" class="block text-sm font-medium text-gray-700">Password</label>
+                    <input type="password" id="password" name="password" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 p-2">
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 transition-colors">Login</button>
+                <p id="login-error-message" class="text-red-500 text-sm text-center hidden mt-2">Username atau password salah.</p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Konten Utama (Disembunyikan saat belum login) -->
+    <div id="main-content-container" class="main-container max-w-7xl mx-auto rounded-xl shadow-lg bg-white overflow-hidden hidden">
+        <header class="header flex justify-between items-center">
+            <div>
+                <h1 class="text-3xl font-bold">Kantin Digital</h1>
+                <p class="mt-2 text-sm">Pesan makanan lebih cepat dan mudah!</p>
+            </div>
+            <div class="flex items-center space-x-4">
+                <span id="user-info" class="text-white text-lg font-medium"></span>
+                <button id="logout-btn" class="bg-white text-indigo-600 font-semibold py-2 px-4 rounded-full shadow-md hover:bg-gray-200 transition-colors">
+                    Logout
+                </button>
+            </div>
+        </header>
+
+        <main class="flex flex-col lg:flex-row p-6 lg:p-10 gap-8">
+            <!-- Bagian Menu Makanan -->
+            <section id="menu-section" class="flex-1">
+                <h2 class="text-2xl font-bold mb-6 text-gray-800">Menu Hari Ini</h2>
+                <div id="admin-controls" class="mb-6 hidden">
+                    <button id="add-menu-btn" class="bg-indigo-500 text-white py-2 px-4 rounded-lg hover:bg-indigo-600 transition-colors">
+                        + Tambah Menu Baru
+                    </button>
+                </div>
+                <div id="menu-grid" class="menu-grid">
+                    <!-- Item menu akan di-render di sini oleh JavaScript -->
+                </div>
+            </section>
+
+            <!-- Bagian Keranjang Belanja dan Kalkulator -->
+            <section class="lg:w-1/3">
+                <div class="bg-gray-50 p-6 rounded-xl shadow-inner">
+                    <h2 class="text-2xl font-bold mb-4 text-gray-800">Keranjang Belanja</h2>
+                    <ul id="cart-items" class="divide-y divide-gray-200">
+                        <!-- Item keranjang akan di-render di sini -->
+                    </ul>
+                    <div class="mt-4 pt-4 border-t border-gray-300">
+                        <div class="flex justify-between font-bold text-lg text-gray-900">
+                            <span>Total Harga:</span>
+                            <span>Rp <span id="total-price">0</span></span>
+                        </div>
+                    </div>
+                    <button id="checkout-btn" class="checkout-btn w-full mt-6">
+                        Bayar Sekarang
+                    </button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal Pembayaran -->
+    <div id="checkout-modal" class="hidden">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            <h3 class="text-2xl font-bold mb-4">Pembayaran</h3>
+            <div id="payment-details">
+                <p class="text-gray-700">Total yang harus dibayar: <span class="font-bold">Rp <span id="modal-total-price">0</span></span></p>
+                <div class="mt-4">
+                    <h4 class="font-semibold text-gray-800">Metode Pembayaran</h4>
+                    <div class="mt-2 space-y-2">
+                        <button id="cash-payment-btn" class="w-full bg-blue-500 text-white rounded-md py-2 px-4 hover:bg-blue-600 transition-colors">Tunai</button>
+                        <button id="qris-payment-btn" class="w-full bg-green-500 text-white rounded-md py-2 px-4 hover:bg-green-600 transition-colors">QRIS / E-wallet</button>
+                    </div>
+                </div>
+                <div id="cash-payment-form" class="hidden mt-4">
+                    <label for="cash-received" class="block text-sm font-medium text-gray-700">Jumlah Uang Diterima:</label>
+                    <input type="number" id="cash-received" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">
+                    <div class="mt-2 text-lg font-bold text-gray-900">
+                        Kembalian: Rp <span id="change-amount">0</span>
+                    </div>
+                    <button id="confirm-payment-btn" class="mt-4 w-full bg-indigo-600 text-white rounded-md py-2 px-4 hover:bg-indigo-700 transition-colors">Konfirmasi Pembayaran</button>
+                </div>
+                <div id="qris-image-container" class="hidden mt-4 text-center">
+                    <p class="text-gray-600">Silakan pindai kode QRIS berikut:</p>
+                    <img src="https://placehold.co/250x250/2563eb/ffffff?text=QRIS+CODE" alt="QRIS Code Placeholder" class="mx-auto mt-2 rounded-lg">
+                </div>
+            </div>
+            <div id="success-message" class="hidden text-center mt-4">
+                <p class="text-green-600 font-bold text-xl">Transaksi Berhasil!</p>
+                <p class="text-gray-600">Terima kasih atas pesanannya.</p>
+                <button onclick="closeModal()" class="mt-4 bg-gray-200 text-gray-800 rounded-md py-2 px-4 hover:bg-gray-300 transition-colors">Tutup</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal Tambah/Edit Menu (untuk admin) -->
+    <div id="menu-modal" class="hidden">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeMenuModal()">&times;</span>
+            <h3 id="menu-modal-title" class="text-2xl font-bold mb-4">Tambah Menu Baru</h3>
+            <form id="menu-form" class="space-y-4">
+                <input type="hidden" id="menu-item-id">
+                <div>
+                    <label for="menu-name" class="block text-sm font-medium text-gray-700">Nama Makanan</label>
+                    <input type="text" id="menu-name" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                </div>
+                <div>
+                    <label for="menu-price" class="block text-sm font-medium text-gray-700">Harga (Rp)</label>
+                    <input type="number" id="menu-price" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                </div>
+                <div class="flex justify-end">
+                    <button type="submit" class="bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 transition-colors">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Data menu statis
+        let menu = [
+            { id: 1, name: "Nasi Goreng", price: 15000, img: "https://placehold.co/250x120/4f46e5/ffffff?text=Nasi+Goreng" },
+            { id: 2, name: "Mie Ayam", price: 13000, img: "https://placehold.co/250x120/8b5cf6/ffffff?text=Mie+Ayam" },
+            { id: 3, name: "Bakso", price: 14000, img: "https://placehold.co/250x120/a855f7/ffffff?text=Bakso" },
+            { id: 4, name: "Soto Ayam", price: 16000, img: "https://placehold.co/250x120/d946ef/ffffff?text=Soto+Ayam" },
+            { id: 5, name: "Es Teh", price: 5000, img: "https://placehold.co/250x120/ec4899/ffffff?text=Es+Teh" },
+            { id: 6, name: "Es Jeruk", price: 7000, img: "https://placehold.co/250x120/f43f5e/ffffff?text=Es+Jeruk" },
+        ];
+
+        let cart = [];
+        let currentUser = null; // Menyimpan data pengguna yang login (username & role)
+        
+        // Akun dummy
+        const users = {
+            'admin123': { password: 'admin123', role: 'admin' },
+            'user123': { password: 'user123', role: 'user' }
+        };
+
+        const loginFormContainer = document.getElementById('login-form-container');
+        const mainContentContainer = document.getElementById('main-content-container');
+        const loginForm = document.getElementById('login-form');
+        const loginErrorMessage = document.getElementById('login-error-message');
+        const userInfoSpan = document.getElementById('user-info');
+        const logoutBtn = document.getElementById('logout-btn');
+        const adminControls = document.getElementById('admin-controls');
+        const addMenuBtn = document.getElementById('add-menu-btn');
+        const menuModal = document.getElementById('menu-modal');
+        const menuModalTitle = document.getElementById('menu-modal-title');
+        const menuForm = document.getElementById('menu-form');
+        const menuItemIdInput = document.getElementById('menu-item-id');
+        const menuNameInput = document.getElementById('menu-name');
+        const menuPriceInput = document.getElementById('menu-price');
+
+        const menuGrid = document.getElementById('menu-grid');
+        const cartItemsList = document.getElementById('cart-items');
+        const totalPriceSpan = document.getElementById('total-price');
+        const modalTotalPriceSpan = document.getElementById('modal-total-price');
+        const checkoutModal = document.getElementById('checkout-modal');
+        const cashPaymentForm = document.getElementById('cash-payment-form');
+        const qrisImageContainer = document.getElementById('qris-image-container');
+        const cashReceivedInput = document.getElementById('cash-received');
+        const changeAmountSpan = document.getElementById('change-amount');
+        const successMessage = document.getElementById('success-message');
+
+        // Fungsi untuk merender menu berdasarkan peran pengguna
+        function renderMenu() {
+            menuGrid.innerHTML = '';
+            menu.forEach(item => {
+                const itemDiv = document.createElement('div');
+                itemDiv.classList.add('menu-item', 'p-4', 'text-center');
+                let buttonsHtml = '';
+                if (currentUser && currentUser.role === 'admin') {
+                    // Tampilan untuk Admin
+                    buttonsHtml = `
+                        <div class="mt-3 flex justify-center space-x-2">
+                            <button class="bg-yellow-500 text-white text-sm py-1.5 px-4 rounded-full hover:bg-yellow-600 transition-colors" onclick="editMenuItem(${item.id})">Edit</button>
+                            <button class="bg-red-500 text-white text-sm py-1.5 px-4 rounded-full hover:bg-red-600 transition-colors" onclick="deleteMenuItem(${item.id})">Hapus</button>
+                        </div>
+                    `;
+                } else {
+                    // Tampilan untuk Pengguna
+                    buttonsHtml = `
+                        <button class="mt-3 bg-indigo-500 text-white text-sm py-1.5 px-4 rounded-full hover:bg-indigo-600 transition-colors" onclick="addToCart(${item.id})">Tambah</button>
+                    `;
+                }
+
+                itemDiv.innerHTML = `
+                    <img src="${item.img}" alt="${item.name}" class="rounded-t-lg">
+                    <div class="p-4">
+                        <h3 class="font-semibold text-lg">${item.name}</h3>
+                        <p class="text-gray-600 mt-1">Rp ${item.price.toLocaleString('id-ID')}</p>
+                        ${buttonsHtml}
+                    </div>
+                `;
+                menuGrid.appendChild(itemDiv);
+            });
+        }
+
+        // Fungsi untuk menambah item ke keranjang (hanya untuk pengguna biasa)
+        function addToCart(itemId) {
+            const selectedItem = menu.find(item => item.id === itemId);
+            if (selectedItem) {
+                cart.push(selectedItem);
+                renderCart();
+            }
+        }
+
+        // Fungsi untuk merender keranjang
+        function renderCart() {
+            cartItemsList.innerHTML = '';
+            let total = 0;
+            const itemCounts = {};
+
+            cart.forEach(item => {
+                itemCounts[item.id] = (itemCounts[item.id] || { count: 0, item: item });
+                itemCounts[item.id].count++;
+            });
+
+            Object.values(itemCounts).forEach(itemData => {
+                const li = document.createElement('li');
+                li.classList.add('flex', 'justify-between', 'items-center', 'py-2');
+                li.innerHTML = `
+                    <div class="flex-1">
+                        <span class="font-medium text-gray-700">${itemData.item.name}</span>
+                        <span class="text-gray-500 text-sm"> x${itemData.count}</span>
+                    </div>
+                    <div class="flex items-center">
+                        <span class="text-gray-600 font-medium">Rp ${(itemData.item.price * itemData.count).toLocaleString('id-ID')}</span>
+                        <button class="ml-2 text-red-500 hover:text-red-700 transition-colors text-sm" onclick="removeItem(${itemData.item.id})">Hapus</button>
+                    </div>
+                `;
+                cartItemsList.appendChild(li);
+                total += itemData.item.price * itemData.count;
+            });
+            totalPriceSpan.textContent = total.toLocaleString('id-ID');
+        }
+
+        // Fungsi untuk menghapus item dari keranjang
+        function removeItem(itemId) {
+            const index = cart.findIndex(item => item.id === itemId);
+            if (index > -1) {
+                cart.splice(index, 1);
+                renderCart();
+            }
+        }
+
+        // Fungsi untuk menampilkan modal pembayaran
+        document.getElementById('checkout-btn').addEventListener('click', () => {
+            const total = cart.reduce((sum, item) => sum + item.price, 0);
+            if (total === 0) {
+                 const emptyCartMessage = document.createElement('p');
+                 emptyCartMessage.textContent = 'Keranjang belanja kosong. Silakan tambahkan item terlebih dahulu.';
+                 emptyCartMessage.classList.add('text-red-500', 'mt-4');
+                 document.querySelector('#cart-items').appendChild(emptyCartMessage);
+                 return;
+            }
+            modalTotalPriceSpan.textContent = total.toLocaleString('id-ID');
+            checkoutModal.style.display = 'flex';
+            cashPaymentForm.classList.add('hidden');
+            qrisImageContainer.classList.add('hidden');
+            document.getElementById('payment-details').classList.remove('hidden');
+            successMessage.classList.add('hidden');
+        });
+
+        // Fungsi untuk menutup modal
+        function closeModal() {
+            checkoutModal.style.display = 'none';
+        }
+
+        // Menghitung kembalian
+        cashReceivedInput.addEventListener('input', () => {
+            const total = cart.reduce((sum, item) => sum + item.price, 0);
+            const received = parseInt(cashReceivedInput.value) || 0;
+            const change = received - total;
+            changeAmountSpan.textContent = change.toLocaleString('id-ID');
+        });
+
+        document.getElementById('cash-payment-btn').addEventListener('click', () => {
+            cashPaymentForm.classList.remove('hidden');
+            qrisImageContainer.classList.add('hidden');
+        });
+
+        document.getElementById('qris-payment-btn').addEventListener('click', () => {
+            qrisImageContainer.classList.remove('hidden');
+            cashPaymentForm.classList.add('hidden');
+        });
+
+        document.getElementById('confirm-payment-btn').addEventListener('click', () => {
+            document.getElementById('payment-details').classList.add('hidden');
+            successMessage.classList.remove('hidden');
+            cart = [];
+            renderCart();
+        });
+
+        // --- Logika Login dan Logout ---
+
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const userAccount = users[username];
+
+            if (userAccount && userAccount.password === password) {
+                currentUser = { username: username, role: userAccount.role };
+                loginFormContainer.classList.add('hidden');
+                mainContentContainer.classList.remove('hidden');
+                userInfoSpan.textContent = `Selamat datang, ${username}!`;
+                
+                // Tampilkan kontrol admin jika peran adalah 'admin'
+                if (currentUser.role === 'admin') {
+                    adminControls.classList.remove('hidden');
+                } else {
+                    adminControls.classList.add('hidden');
+                }
+                
+                renderMenu();
+            } else {
+                loginErrorMessage.classList.remove('hidden');
+            }
+        });
+
+        logoutBtn.addEventListener('click', () => {
+            currentUser = null;
+            cart = [];
+            renderCart();
+            loginFormContainer.classList.remove('hidden');
+            mainContentContainer.classList.add('hidden');
+            loginErrorMessage.classList.add('hidden');
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+            adminControls.classList.add('hidden'); // Sembunyikan kontrol admin saat logout
+        });
+
+        // --- Logika Admin: Tambah, Edit, Hapus Menu ---
+
+        // Fungsi untuk membuka modal tambah/edit
+        function openMenuModal(item = null) {
+            menuModal.style.display = 'flex';
+            if (item) {
+                menuModalTitle.textContent = 'Edit Menu';
+                menuItemIdInput.value = item.id;
+                menuNameInput.value = item.name;
+                menuPriceInput.value = item.price;
+            } else {
+                menuModalTitle.textContent = 'Tambah Menu Baru';
+                menuItemIdInput.value = '';
+                menuNameInput.value = '';
+                menuPriceInput.value = '';
+            }
+        }
+
+        // Fungsi untuk menutup modal
+        function closeMenuModal() {
+            menuModal.style.display = 'none';
+        }
+
+        // Tombol Tambah Menu Baru
+        addMenuBtn.addEventListener('click', () => {
+            openMenuModal();
+        });
+
+        // Logika simpan form tambah/edit menu
+        menuForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = menuItemIdInput.value;
+            const name = menuNameInput.value;
+            const price = parseInt(menuPriceInput.value);
+
+            if (id) {
+                // Edit item
+                const itemToEdit = menu.find(item => item.id == id);
+                if (itemToEdit) {
+                    itemToEdit.name = name;
+                    itemToEdit.price = price;
+                }
+            } else {
+                // Tambah item baru
+                const newId = menu.length > 0 ? Math.max(...menu.map(item => item.id)) + 1 : 1;
+                menu.push({ id: newId, name: name, price: price, img: `https://placehold.co/250x120/cccccc/000000?text=${encodeURIComponent(name.replace(' ', '+'))}` });
+            }
+            
+            renderMenu();
+            closeMenuModal();
+        });
+
+        // Fungsi untuk mengedit item
+        function editMenuItem(itemId) {
+            const itemToEdit = menu.find(item => item.id === itemId);
+            if (itemToEdit) {
+                openMenuModal(itemToEdit);
+            }
+        }
+
+        // Fungsi untuk menghapus item
+        function deleteMenuItem(itemId) {
+            menu = menu.filter(item => item.id !== itemId);
+            renderMenu();
+        }
+
+        // Inisialisasi tampilan
+        renderMenu();
+        renderCart();
+
+    </script>
+</body>
+</html>
